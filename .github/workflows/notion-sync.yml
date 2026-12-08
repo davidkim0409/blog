@@ -42,8 +42,12 @@ jobs:
 
       - name: Commit and push
         id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git add -A _posts assets/img/posts
+          git add -A _posts
+          # Only exists once some synced post has images; adding a missing path fails.
+          if [ -d assets/img/posts ]; then git add -A assets/img/posts; fi
           if git diff --cached --quiet; then
             echo "No changes to publish."
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -52,7 +56,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Publish posts from Notion"
-          git push
+          # Push with the workflow token explicitly; checkout may not keep credentials.
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" "HEAD:${{ github.ref_name }}"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       # A push made by this workflow does not start other workflows on its own.
