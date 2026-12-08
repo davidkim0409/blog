@@ -1,0 +1,71 @@
+name: "Sync from Notion"
+
+# One click: Actions tab -> "Sync from Notion" -> "Run workflow".
+# Publishes every page whose Status is "Ready" in the Notion "Blog Posts"
+# database, then marks those pages "Published". See tools/notion_sync.py.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # commit the new posts
+  actions: write # start the deploy workflow
+
+concurrency:
+  group: notion-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+      NOTION_DATA_SOURCE_ID: 4308a135-c51f-8185-9ab5-000b5f897938
+      SYNC_STATE_FILE: ${{ runner.temp }}/notion-sync-state.json
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check the Notion secret
+        run: |
+          if [ -z "$NOTION_TOKEN" ]; then
+            echo "::error::The NOTION_TOKEN secret is missing. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      # Keeps going if one page fails, so the others still publish.
+      - name: Convert Ready pages to posts
+        id: sync
+        continue-on-error: true
+        run: python3 tools/notion_sync.py sync
+
+      - name: Commit and push
+        id: push
+        run: |
+          git add -A _posts assets/img/posts
+          if git diff --cached --quiet; then
+            echo "No changes to publish."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish posts from Notion"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # A push made by this workflow does not start other workflows on its own.
+      - name: Deploy the site
+        if: steps.push.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages-deploy.yml --ref "${{ github.ref_name }}"
+
+      - name: Mark pages Published in Notion
+        run: python3 tools/notion_sync.py mark-published
+
+      - name: Report failed pages
+        if: steps.sync.outcome == 'failure'
+        run: |
+          echo "::error::Some pages could not be converted; see the 'Convert Ready pages to posts' step. They are still Ready in Notion."
+          exit 1
