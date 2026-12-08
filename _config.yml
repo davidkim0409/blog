@@ -148,7 +148,10 @@ assets:
 pwa:
   enabled: true # The option for PWA feature (installable)
   cache:
-    enabled: true # The option for PWA offline cache
+    # Off. Leave this empty: Chirpy passes `false` on as the text "false",
+    # which its script treats as on. Empty turns the cache off and removes
+    # any cache a visitor already has.
+    enabled:
     # Paths defined here will be excluded from the PWA cache.
     # Usually its value is the `baseurl` of another website that
     # shares the same domain name as the current website.
