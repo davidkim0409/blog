@@ -20,7 +20,8 @@ jobs:
     env:
       NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
       NOTION_DATA_SOURCE_ID: 4308a135-c51f-8185-9ab5-000b5f897938
-      SYNC_STATE_FILE: ${{ runner.temp }}/notion-sync-state.json
+      # Kept outside the repo folder so it is never committed
+      SYNC_STATE_FILE: /tmp/notion-sync-state.json
 
     steps:
       - name: Checkout
