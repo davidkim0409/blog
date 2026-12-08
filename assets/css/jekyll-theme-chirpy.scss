@@ -1,0 +1,52 @@
+---
+---
+
+@use 'abstracts/variables' with (
+  $theme: '{{ site.theme_mode }}'
+);
+
+/* prettier-ignore */
+@use 'main
+{%- if jekyll.environment == 'production' -%}
+  .bundle
+{%- endif -%}
+';
+
+/* append your custom style below */
+
+/* Light/dark toggle in the top bar, matching the homepage's round button */
+#theme-toggle {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  margin-left: 0.75rem;
+  border-radius: 50%;
+  border: 1px solid var(--main-border-color);
+  color: var(--link-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background-color: var(--sidebar-hover-bg);
+  }
+
+  /* beats Chirpy's gray '#topbar button i' */
+  @at-root #topbar & i {
+    color: var(--link-color);
+  }
+
+  /* Dark mode shows the sun (switch to light); light mode shows the moon */
+  .fa-sun { display: none; }
+
+  @at-root :root[data-bs-theme='dark'] & {
+    .fa-moon { display: none; }
+    .fa-sun { display: inline-block; }
+  }
+}
+
+/* Hide it while the mobile search box is open */
+#search-cancel.d-block ~ #theme-toggle {
+  display: none !important;
+}
